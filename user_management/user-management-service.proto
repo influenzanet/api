@@ -325,6 +325,9 @@ message PlatformConfig {
   // Country calling codes a phone number may have on this instance, in "+<digits>" form (e.g.
   // "+39"). Empty: every country is accepted.
   repeated string allowed_phone_country_codes = 2;
+  // Only mobile numbers are accepted (MOBILE or FIXED_LINE_OR_MOBILE in libphonenumber's terms):
+  // fixed lines, VoIP, toll-free, premium-rate and the other types are refused.
+  bool mobile_phones_only = 3;
 }
 
 // Why WhatsApp is removed from a participant's channels without their acting in the settings.
