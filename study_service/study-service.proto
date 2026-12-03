@@ -23,6 +23,10 @@ service StudyServiceApi {
       returns (AssignedSurveys);
   rpc GetAssignedSurvey(SurveyReferenceRequest) returns (SurveyAndContext);
   rpc SubmitResponse(SubmitResponseReq) returns (AssignedSurveys);
+  // Quick responses: predefined answers to a survey that a participant gives in one action
+  // outside the survey page, such as the "No symptoms" button of the weekly WhatsApp reminder.
+  // Called by the service that received the answer (messaging), never by the participant's app.
+  rpc SubmitQuickResponse(SubmitQuickResponseReq) returns (SubmitQuickResponseResp);
   rpc LeaveStudy(LeaveStudyMsg) returns (AssignedSurveys);
   rpc ProfileDeleted(influenzanet.shared.TokenInfos) returns (ServiceStatus);
   rpc DeleteParticipantData(influenzanet.shared.TokenInfos)
@@ -539,4 +543,41 @@ message ConfidentialResponsesQuery {
 
 message ConfidentialResponses {
   repeated SurveyResponse responses = 1;
+}
+// SubmitQuickResponseReq asks study-service to record a quick response for the profiles of an
+// account. Which of the profiles the answer is recorded for is study-service's decision: the
+// caller passes all of them.
+message SubmitQuickResponseReq {
+  string instance_id = 1;
+  string study_key = 2;
+  // The account that gave the answer.
+  string user_id = 3;
+  // All the profiles of the account.
+  repeated string profile_ids = 4;
+  // Names the predefined answer, e.g. "weekly-no-symptoms".
+  string quick_response_key = 5;
+  // Where the answer was given, e.g. "whatsapp"; written in the response's context.
+  string channel = 6;
+  // When the answer was given, in Unix seconds.
+  int64 answered_at = 7;
+  // The participant's language, written in the response's context.
+  string language = 8;
+}
+
+message SubmitQuickResponseResp {
+  enum Outcome {
+    OUTCOME_UNSPECIFIED = 0;
+    // The response was saved for the profile.
+    RECORDED = 1;
+    // The response would have been saved for the profile, but was only logged: quick responses
+    // are not saved until the rule for accounts with several profiles is decided.
+    LOGGED_ONLY = 2;
+    // The profile is not an active participant of the study: nothing recorded.
+    NOT_PARTICIPANT = 3;
+  }
+  message ProfileResult {
+    string profile_id = 1;
+    Outcome outcome = 2;
+  }
+  repeated ProfileResult results = 1;
 }
